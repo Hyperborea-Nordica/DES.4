@@ -1,0 +1,94 @@
+# Makefile for DES Utility on Windows
+# Supports both MinGW (GCC) and MSVC compilers
+#
+# Usage:
+#   For MinGW:  mingw32-make -f Makefile.win
+#   For MSVC:   nmake -f Makefile.win USE_MSVC=1
+
+# Detect compiler
+ifdef USE_MSVC
+    CC = cl
+    CFLAGS = /O2 /W3 /D_CRT_SECURE_NO_WARNINGS
+    LDFLAGS = 
+    OUT_FLAG = /Fe
+    OBJ_EXT = obj
+    EXE_EXT = .exe
+    RM = del /Q
+else
+    CC = gcc
+    CFLAGS = -O3 -Wall -Wextra
+    LDFLAGS = 
+    OUT_FLAG = -o 
+    OBJ_EXT = o
+    EXE_EXT = .exe
+    RM = del /Q
+endif
+
+# Targets
+TARGETS = desutil$(EXE_EXT) fdemo$(EXE_EXT)
+
+# Object files
+DESUTIL_OBJS = desutil.$(OBJ_EXT) fastdes.$(OBJ_EXT)
+FDEMO_OBJS = fdemo.$(OBJ_EXT) fastdes.$(OBJ_EXT)
+
+all: $(TARGETS)
+
+desutil$(EXE_EXT): $(DESUTIL_OBJS)
+ifdef USE_MSVC
+	$(CC) $(CFLAGS) $(DESUTIL_OBJS) $(OUT_FLAG)$@ $(LDFLAGS)
+else
+	$(CC) $(CFLAGS) $(OUT_FLAG)$@ $(DESUTIL_OBJS) $(LDFLAGS)
+endif
+
+fdemo$(EXE_EXT): $(FDEMO_OBJS)
+ifdef USE_MSVC
+	$(CC) $(CFLAGS) $(FDEMO_OBJS) $(OUT_FLAG)$@ $(LDFLAGS)
+else
+	$(CC) $(CFLAGS) $(OUT_FLAG)$@ $(FDEMO_OBJS) $(LDFLAGS)
+endif
+
+%.$(OBJ_EXT): %.c
+ifdef USE_MSVC
+	$(CC) $(CFLAGS) /c $< /Fo$@
+else
+	$(CC) $(CFLAGS) -c $< -o $@
+endif
+
+clean:
+	-$(RM) *.$(OBJ_EXT) $(TARGETS)
+
+test: desutil$(EXE_EXT)
+	@echo === Testing DES Utility ===
+	@echo Creating test file...
+	@echo Hello, World! This is a test file for DES encryption. > test_input.txt
+	@echo.
+	@echo Encrypting with password...
+	desutil$(EXE_EXT) -e -p TestPassword123 -v test_input.txt test_encrypted.bin
+	@echo.
+	@echo Decrypting...
+	desutil$(EXE_EXT) -d -p TestPassword123 -v test_encrypted.bin test_decrypted.txt
+	@echo.
+	@echo Comparing files...
+	@fc /B test_input.txt test_decrypted.txt
+
+demo: fdemo$(EXE_EXT)
+	@echo === Running DES Demo ===
+	fdemo$(EXE_EXT) 0123456789ABCDEF -demo
+
+help:
+	@echo DES Utility Build System
+	@echo ========================
+	@echo.
+	@echo Targets:
+	@echo   all       - Build all executables (default)
+	@echo   clean     - Remove object files and executables
+	@echo   test      - Build and run encryption/decryption test
+	@echo   demo      - Build and run DES algorithm demo
+	@echo   help      - Show this help message
+	@echo.
+	@echo Compilers:
+	@echo   MinGW:  mingw32-make -f Makefile.win
+	@echo   MSVC:   nmake -f Makefile.win USE_MSVC=1
+
+.PHONY: all clean test demo help
+
